@@ -46,8 +46,7 @@ export default function Signup() {
     try {
       await signup(formData.email, formData.password, formData.name)
       navigate('/login')
-    } catch (error) {
-      console.error('Signup failed:', error)
+    } catch {
     } finally {
       setLoading(false)
     }
@@ -58,8 +57,7 @@ export default function Signup() {
     try {
       await loginWithGoogle()
       navigate('/dashboard')
-    } catch (error) {
-      console.error('Google signup failed:', error)
+    } catch {
     } finally {
       setLoading(false)
     }

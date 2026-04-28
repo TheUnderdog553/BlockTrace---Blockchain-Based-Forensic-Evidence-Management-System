@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { BarChart, Bar, PieChart, Pie, LineChart, Line, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { Shield, TrendingUp, DollarSign, Server, AlertTriangle, Activity } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { loadRansomwareIncidentsWithDemoData } from '../data/ransomwareDemoData'
 
 const COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899']
 
@@ -17,10 +18,7 @@ function RansomwareDashboard() {
   const fetchData = async () => {
     try {
       setLoading(true)
-      // Load from localStorage
-      const savedData = localStorage.getItem('ransomwareIncidents')
-      const data = savedData ? JSON.parse(savedData) : []
-      setIncidents(data)
+      setIncidents(loadRansomwareIncidentsWithDemoData())
     } catch (error) {
       console.error('Error fetching data:', error)
       toast.error('Failed to fetch ransomware data')
@@ -68,7 +66,7 @@ function RansomwareDashboard() {
 
   // Timeline data (incidents per month)
   const timelineData = incidents.reduce((acc, incident) => {
-    const date = new Date(incident.createdAt)
+    const date = new Date(incident.createdAt || incident.discoveryDate)
     const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
     acc[monthKey] = (acc[monthKey] || 0) + 1
     return acc

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Shield, AlertTriangle, DollarSign, Server, Plus, Search, Filter, ExternalLink } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { loadRansomwareIncidentsWithDemoData } from '../data/ransomwareDemoData'
 
 function RansomwareTracking() {
   const [incidents, setIncidents] = useState([])
@@ -32,10 +33,7 @@ function RansomwareTracking() {
   const fetchIncidents = async () => {
     try {
       setLoading(true)
-      // Load from localStorage instead of API
-      const savedData = localStorage.getItem('ransomwareIncidents')
-      const data = savedData ? JSON.parse(savedData) : []
-      setIncidents(data)
+      setIncidents(loadRansomwareIncidentsWithDemoData())
     } catch (error) {
       console.error('Error fetching incidents:', error)
       toast.error('Failed to fetch ransomware incidents')
@@ -66,13 +64,14 @@ function RansomwareTracking() {
         walletAddresses: walletArray,
         status: 'ACTIVE',
         discoveryDate: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
         metadata: {
           ...newIncident.metadata,
           targetedSectors: sectorsArray,
           demandAmount: parseFloat(newIncident.metadata.demandAmount) || 0
         },
         infectedSystems: [],
-        paymentTrails: []
+        paymentTrail: []
       }
 
       savedIncidents.push(incident)

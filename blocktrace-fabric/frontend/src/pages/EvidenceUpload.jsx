@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Upload, FileText, Shield, AlertCircle, CheckCircle, Loader } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { getSettings } from '../services/orgConfig'
 
 const EvidenceUpload = () => {
   const navigate = useNavigate()
@@ -20,6 +21,7 @@ const EvidenceUpload = () => {
   const [ipfsHash, setIpfsHash] = useState('')
   const [fileHash, setFileHash] = useState('')
   const [errors, setErrors] = useState({})
+  const [identitySettings, setIdentitySettings] = useState(getSettings())
 
   const categories = ['Malware', 'Ransom Note', 'Network Log', 'Disk Image', 'Memory Dump', 'Email', 'Other']
 
@@ -59,6 +61,15 @@ const EvidenceUpload = () => {
 
   useEffect(() => {
     seedHashRegistryFromEvidence()
+  }, [])
+
+  useEffect(() => {
+    const handleSettingsUpdate = () => {
+      setIdentitySettings(getSettings())
+    }
+
+    window.addEventListener('blocktraceSettingsUpdated', handleSettingsUpdate)
+    return () => window.removeEventListener('blocktraceSettingsUpdated', handleSettingsUpdate)
   }, [])
 
   // Calculate SHA-256 hash of file
@@ -293,7 +304,9 @@ const EvidenceUpload = () => {
         description: formData.description,
         category: formData.category,
         status: isReUpload ? 'verified' : 'uploaded',
-        custodian: 'ForensicsOrg',
+        custodian: identitySettings.organization,
+        submitterOrg: identitySettings.organization,
+        submitterMspId: identitySettings.mspId,
         submitter: formData.submitterName,
         sourceIP: formData.sourceIP,
         collectionDate: formData.collectionDate,
@@ -361,6 +374,11 @@ const EvidenceUpload = () => {
         <p className="text-gray-400">
           Submit forensic evidence to the blockchain with tamper-proof storage
         </p>
+        <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-neon/10 border border-neon/30 text-sm">
+          <span className="text-gray-300">Submitting as:</span>
+          <span className="text-neon font-medium">{identitySettings.organization}</span>
+          <span className="text-gray-500">({identitySettings.mspId})</span>
+        </div>
       </motion.div>
 
       {/* Upload Form */}
@@ -671,8 +689,8 @@ const EvidenceUpload = () => {
             <div className="space-y-1">
               <p className="text-gray-300 font-medium">Blockchain Immutability</p>
               <p className="text-gray-400">
-                Once submitted, evidence records cannot be altered or deleted. The file will be stored
-                on IPFS and its hash recorded permanently on the blockchain for tamper-proof verification.
+                Evidence content remains hash-verifiable while deletion is audit-tracked. Any delete action
+                should preserve actor identity, reason, and timestamp in the chain history.
               </p>
             </div>
           </div>

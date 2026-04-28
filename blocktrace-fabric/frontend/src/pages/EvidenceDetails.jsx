@@ -5,6 +5,7 @@ import {
   ArrowLeft, Shield, FileText, Clock, User, MapPin, 
   CheckCircle, AlertCircle, Download, ExternalLink, History 
 } from 'lucide-react'
+import { getSelectedOrg } from '../services/orgConfig'
 
 const EvidenceDetails = () => {
   const { id } = useParams()
@@ -32,11 +33,17 @@ const EvidenceDetails = () => {
         collectionDate: foundEvidence.collectionDate,
         currentCustodian: foundEvidence.custodian,
         submitter: foundEvidence.submitter || 'Unknown',
+        submitterMspId: foundEvidence.submitterMspId || 'Unknown',
         verificationHash: foundEvidence.verificationHash || foundEvidence.ipfsHash,
         fileSize: foundEvidence.fileSize || 'N/A',
         fileName: foundEvidence.fileName || 'N/A',
         fileType: foundEvidence.fileType || 'N/A',
-        lastModified: foundEvidence.lastModified
+        lastModified: foundEvidence.lastModified,
+        deletedAt: foundEvidence.deletedAt,
+        deletedBy: foundEvidence.deletedBy,
+        deletedOrg: foundEvidence.deletedOrg,
+        deleteReason: foundEvidence.deleteReason,
+        deletionTrail: foundEvidence.deletionTrail || []
       })
     } else {
       // Fallback to default data for demo evidence
@@ -50,11 +57,17 @@ const EvidenceDetails = () => {
         collectionDate: 'N/A',
         currentCustodian: 'Unknown',
         submitter: 'Unknown',
+        submitterMspId: 'N/A',
         verificationHash: 'N/A',
         fileSize: 'N/A',
         fileName: 'N/A',
         fileType: 'N/A',
-        lastModified: 'N/A'
+        lastModified: 'N/A',
+        deletedAt: null,
+        deletedBy: null,
+        deletedOrg: null,
+        deleteReason: null,
+        deletionTrail: []
       })
     }
   }, [id])
@@ -102,8 +115,8 @@ const EvidenceDetails = () => {
 
     const newAnnotationObj = {
       id: Date.now(),
-      author: 'Current User', // In production, get from auth context
-      org: 'ForensicsOrg', // In production, get from user's organization
+      author: 'Current User',
+      org: getSelectedOrg(),
       timestamp: new Date().toLocaleString('en-US', {
         year: 'numeric',
         month: '2-digit',
@@ -138,6 +151,7 @@ const EvidenceDetails = () => {
       case 'verified': return 'text-success'
       case 'pending': return 'text-warning'
       case 'unverified': return 'text-danger'
+      case 'deleted': return 'text-danger'
       default: return 'text-gray-400'
     }
   }
@@ -147,6 +161,7 @@ const EvidenceDetails = () => {
       case 'verified': return <CheckCircle className="w-5 h-5" />
       case 'pending': return <Clock className="w-5 h-5" />
       case 'unverified': return <AlertCircle className="w-5 h-5" />
+      case 'deleted': return <AlertCircle className="w-5 h-5" />
       default: return null
     }
   }
@@ -266,6 +281,18 @@ const EvidenceDetails = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Main Info */}
             <div className="lg:col-span-2 space-y-6">
+              {evidence.status === 'deleted' && (
+                <div className="card border border-danger/40 bg-danger/10">
+                  <h2 className="text-xl font-semibold mb-3 text-danger">Deletion Audit</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    <p className="text-gray-300"><span className="text-gray-400">Deleted By:</span> {evidence.deletedBy || 'Unknown'}</p>
+                    <p className="text-gray-300"><span className="text-gray-400">Deleted Org:</span> {evidence.deletedOrg || 'Unknown'}</p>
+                    <p className="text-gray-300"><span className="text-gray-400">Deleted At:</span> {evidence.deletedAt || 'Unknown'}</p>
+                    <p className="text-gray-300 md:col-span-2"><span className="text-gray-400">Reason:</span> {evidence.deleteReason || 'No reason provided'}</p>
+                  </div>
+                </div>
+              )}
+
               <div className="card">
                 <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                   <FileText className="w-5 h-5 text-neon" />
@@ -330,6 +357,7 @@ const EvidenceDetails = () => {
                   <div>
                     <p className="text-gray-400 text-sm mb-1">Submitted By</p>
                     <p className="text-gray-200">{evidence.submitter}</p>
+                    <p className="text-xs text-gray-500 mt-1">MSP: {evidence.submitterMspId}</p>
                   </div>
                   <div>
                     <p className="text-gray-400 text-sm mb-1">Collection Date</p>

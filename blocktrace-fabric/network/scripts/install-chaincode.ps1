@@ -2,6 +2,7 @@
 # This works around Windows Docker Desktop external builder issues
 
 Write-Host "=== Installing Evidence Chaincode (PowerShell Method) ===" -ForegroundColor Cyan
+$ErrorActionPreference = "Continue"
 
 # Create temporary directory
 $tempDir = "C:\temp\cc-package-$(Get-Date -Format 'yyyyMMddHHmmss')"
@@ -13,7 +14,7 @@ Write-Host "`nCreating chaincode package files..." -ForegroundColor Yellow
 # Create metadata.json
 $metadata = @"
 {
-  "type": "external",
+    "type": "ccaas",
   "label": "evidence_1.0"
 }
 "@
@@ -33,9 +34,8 @@ Write-Host "Files created. Building package..." -ForegroundColor Yellow
 
 # Use WSL tar if available, otherwise use docker
 if (Get-Command wsl -ErrorAction SilentlyContinue) {
-    Write-Host "Using WSL tar..." -ForegroundColor Green
-    wsl tar czf code.tar.gz connection.json
-    wsl tar czf evidence-external.tar.gz metadata.json code.tar.gz
+    Write-Host "Using Docker tar..." -ForegroundColor Green
+    docker run --rm -v "${tempDir}:/work" -w /work alpine:latest sh -c "tar czf code.tar.gz connection.json && tar czf evidence-external.tar.gz metadata.json code.tar.gz"
 } else {
     Write-Host "Using Docker tar..." -ForegroundColor Green
     # Create package using alpine container
@@ -61,17 +61,18 @@ function Install-Chaincode {
     
     Write-Host "`nInstalling on $PeerContainer..." -ForegroundColor Yellow
     
-    # Copy package to peer container
-    Get-Content $packagePath | docker exec -i $PeerContainer sh -c 'cat > /tmp/evidence-external.tar.gz'
+    # Copy package to peer container (binary-safe)
+    docker cp $packagePath "${PeerContainer}:/tmp/evidence-external.tar.gz"
     
     # Install chaincode
     $installCmd = "export CORE_PEER_LOCALMSPID=$MSP && export CORE_PEER_MSPCONFIGPATH=$MSPPath && peer lifecycle chaincode install /tmp/evidence-external.tar.gz"
     
-    docker exec $PeerContainer sh -c $installCmd
+    $installOutput = docker exec $PeerContainer sh -c $installCmd 2>&1 | Out-String
     
     if ($LASTEXITCODE -eq 0) {
         Write-Host "[OK] Installed on $PeerContainer" -ForegroundColor Green
     } else {
+        Write-Host $installOutput -ForegroundColor Red
         Write-Host "[FAIL] Failed to install on $PeerContainer" -ForegroundColor Red
         return $false
     }
@@ -88,17 +89,21 @@ if ($success) {
     Write-Host "`n=== Installation Complete ===" -ForegroundColor Green
     Write-Host "`nQuerying Package ID..." -ForegroundColor Yellow
     
-    $queryCmd = @"
-export CORE_PEER_LOCALMSPID=ForensicsOrgMSP
-export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@forensics.blocktrace.com/msp
-peer lifecycle chaincode queryinstalled
-"@
+    $queryCmd = "export CORE_PEER_LOCALMSPID=ForensicsOrgMSP; export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@forensics.blocktrace.com/msp; peer lifecycle chaincode queryinstalled"
     
-    $output = docker exec peer0.forensics.blocktrace.com sh -c $queryCmd
+    $output = docker exec peer0.forensics.blocktrace.com sh -c $queryCmd 2>&1
     Write-Host $output
     
-    # Extract package ID
-    $packageId = $output | Select-String -Pattern "Package ID: (evidence_1\.0:\w+)" | ForEach-Object { $_.Matches.Groups[1].Value }
+    # Extract latest package ID for evidence_1.0
+    $packageIds = @()
+    $matches = [regex]::Matches($output, 'Package ID: (evidence_1\.0:[a-f0-9]+)')
+    foreach ($m in $matches) {
+        $packageIds += $m.Groups[1].Value
+    }
+    $packageId = $null
+    if ($packageIds.Count -gt 0) {
+        $packageId = $packageIds[$packageIds.Count - 1]
+    }
     
     if ($packageId) {
         Write-Host "`n[OK] Package ID: $packageId" -ForegroundColor Green
@@ -108,6 +113,9 @@ peer lifecycle chaincode queryinstalled
         # Save package ID to file
         $packageId | Out-File -FilePath "C:\Users\Priyanshu\Desktop\Blocktrace\blocktrace-fabric\network\scripts\package-id.txt" -Encoding ASCII
         Write-Host "`nPackage ID saved to: network\scripts\package-id.txt" -ForegroundColor Gray
+    } else {
+        Write-Host "`n[FAIL] Could not determine package ID from queryinstalled output" -ForegroundColor Red
+        exit 1
     }
 } else {
     Write-Host "`n[FAIL] Installation failed on one or more peers" -ForegroundColor Red

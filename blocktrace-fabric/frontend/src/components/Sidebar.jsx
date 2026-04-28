@@ -12,12 +12,14 @@ import {
   Shield,
   Activity,
   Wallet,
-  GitBranch
+  GitBranch,
+  Home
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const navItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
+  { icon: Home, label: 'Home', path: '/' },
+  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
   { icon: FileText, label: 'Evidence List', path: '/evidence' },
   { icon: Upload, label: 'Upload Evidence', path: '/upload' },
   { icon: ArrowLeftRight, label: 'Transfer Custody', path: '/transfer' },

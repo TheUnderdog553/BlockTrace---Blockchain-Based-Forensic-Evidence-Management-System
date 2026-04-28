@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Menu, Shield, Bell, User, Search, X, LogOut, Settings as SettingsIcon, CheckCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../context/AuthContext'
+import { getSettings } from '../services/orgConfig'
 
 export default function Navbar({ onMenuClick }) {
   const navigate = useNavigate()
@@ -11,6 +12,7 @@ export default function Navbar({ onMenuClick }) {
   const [showNotifications, setShowNotifications] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [notifications, setNotifications] = useState([])
+  const [identitySettings, setIdentitySettings] = useState(getSettings())
 
   // Load notifications from localStorage
   useEffect(() => {
@@ -64,6 +66,17 @@ export default function Navbar({ onMenuClick }) {
     return () => {
       window.removeEventListener('storage', handleStorageChange)
       window.removeEventListener('notificationUpdate', handleStorageChange)
+    }
+  }, [])
+
+  useEffect(() => {
+    const refreshSettings = () => setIdentitySettings(getSettings())
+    window.addEventListener('blocktraceSettingsUpdated', refreshSettings)
+    window.addEventListener('storage', refreshSettings)
+
+    return () => {
+      window.removeEventListener('blocktraceSettingsUpdated', refreshSettings)
+      window.removeEventListener('storage', refreshSettings)
     }
   }, [])
 
@@ -169,6 +182,12 @@ export default function Navbar({ onMenuClick }) {
             >
               <div className="w-2 h-2 bg-success rounded-full animate-pulse" />
               <span className="text-sm text-success font-medium">Network Active</span>
+            </div>
+
+            <div className="hidden xl:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-neon/10 border border-neon/30">
+              <span className="text-xs text-gray-300">Org:</span>
+              <span className="text-xs text-neon font-semibold">{identitySettings.organization}</span>
+              <span className="text-xs text-gray-500">{identitySettings.mspId}</span>
             </div>
 
             {/* Notifications */}

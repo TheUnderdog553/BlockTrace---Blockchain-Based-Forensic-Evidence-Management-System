@@ -6,6 +6,7 @@ const morgan = require('morgan')
 
 const evidenceRouter = require('./routes/evidence')
 const ransomwareRouter = require('./routes/ransomware')
+const orgIdentity = require('./middleware/orgIdentity')
 
 const app = express()
 app.use(express.json({ limit: '10mb' }))
@@ -15,6 +16,7 @@ app.get('/healthz', (_req, res) => {
   res.json({ status: 'ok', service: 'blocktrace-backend' })
 })
 
+app.use('/api/v1', orgIdentity)
 app.use('/api/v1/evidence', evidenceRouter)
 app.use('/api/v1/ransomware', ransomwareRouter)
 

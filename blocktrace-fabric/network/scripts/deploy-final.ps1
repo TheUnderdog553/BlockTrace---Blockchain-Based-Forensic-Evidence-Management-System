@@ -1,46 +1,86 @@
-# Final Working Deployment - No TLS for simplicity
-# This script deploys the complete chaincode from scratch
+# Fail-fast deployment for Docker Desktop using external chaincode mode.
 
-Write-Host "`n====== BlockTrace Final Deployment ======" -ForegroundColor Cyan
+Write-Host "`n====== BlockTrace Final Deployment (External Chaincode) ======" -ForegroundColor Cyan
+$ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $false
+
+$repoRoot = "C:\Users\Priyanshu\Desktop\Blocktrace"
+$scriptsDir = Join-Path $repoRoot "blocktrace-fabric\network\scripts"
+$networkDir = Join-Path $repoRoot "blocktrace-fabric\network"
+$chaincodeDir = Join-Path $repoRoot "blocktrace-fabric\chaincode\evidence"
+$packageIdFile = Join-Path $scriptsDir "package-id.txt"
+
+function Assert-CommandSuccess {
+	param(
+		[string]$Action,
+		[scriptblock]$Command
+	)
+
+	Write-Host "-> $Action" -ForegroundColor Yellow
+	& $Command
+	if ($LASTEXITCODE -ne 0) {
+		throw "Failed: $Action"
+	}
+	Write-Host "[OK] $Action" -ForegroundColor Green
+}
+
+function Ensure-PeerJoined {
+	param(
+		[string]$Container,
+		[string]$Msp,
+		[string]$MspPath
+	)
+
+	$checkCmd = "export CORE_PEER_LOCALMSPID=$Msp; export CORE_PEER_MSPCONFIGPATH=$MspPath; peer channel getinfo -c blocktrace-channel"
+	$previousErrorAction = $ErrorActionPreference
+	$ErrorActionPreference = "Continue"
+	docker exec $Container sh -c $checkCmd *> $null
+	$probeExitCode = $LASTEXITCODE
+	$ErrorActionPreference = $previousErrorAction
+
+	if ($probeExitCode -eq 0) {
+		Write-Host "[OK] $Container already joined blocktrace-channel" -ForegroundColor Green
+		return
+	}
+
+	$joinCmd = "export CORE_PEER_LOCALMSPID=$Msp; export CORE_PEER_MSPCONFIGPATH=$MspPath; peer channel join -b /etc/hyperledger/fabric/configtx/blocktrace-channel.block"
+	Assert-CommandSuccess -Action "Join $Container to blocktrace-channel" -Command { docker exec $Container sh -c $joinCmd }
+}
+
+Set-Location $networkDir
+Assert-CommandSuccess -Action "Start orderer/peers" -Command { docker-compose up -d orderer.blocktrace.com peer0.forensics.blocktrace.com peer0.police.blocktrace.com peer0.court.blocktrace.com }
+
+Set-Location $scriptsDir
+Write-Host "`n[1/4] Ensuring peer channel joins" -ForegroundColor Cyan
+Ensure-PeerJoined -Container "peer0.forensics.blocktrace.com" -Msp "ForensicsOrgMSP" -MspPath "/etc/hyperledger/fabric/users/Admin@forensics.blocktrace.com/msp"
+Ensure-PeerJoined -Container "peer0.police.blocktrace.com" -Msp "PoliceOrgMSP" -MspPath "/etc/hyperledger/fabric/users/Admin@police.blocktrace.com/msp"
+Ensure-PeerJoined -Container "peer0.court.blocktrace.com" -Msp "CourtOrgMSP" -MspPath "/etc/hyperledger/fabric/users/Admin@court.blocktrace.com/msp"
+
+Write-Host "`n[2/4] Installing external chaincode package" -ForegroundColor Cyan
+Assert-CommandSuccess -Action "Install external chaincode package on all peers" -Command { .\install-chaincode.ps1 }
+
+Set-Location $scriptsDir
+
+if (-not (Test-Path $packageIdFile)) {
+	throw "Package ID file not found: $packageIdFile"
+}
+$packageId = (Get-Content $packageIdFile -Raw).Trim()
+if (-not $packageId) {
+	throw "Package ID file is empty: $packageIdFile"
+}
+Write-Host "Package ID: $packageId" -ForegroundColor White
+
+Write-Host "`n[3/4] Starting external chaincode service" -ForegroundColor Cyan
+$previousErrorAction = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
+docker rm -f evidence-chaincode *> $null
+$ErrorActionPreference = $previousErrorAction
+Assert-CommandSuccess -Action "Build evidence external chaincode image" -Command { docker build -t blocktrace/evidence-chaincode:latest $chaincodeDir }
+Assert-CommandSuccess -Action "Run evidence external chaincode container" -Command { docker run -d --name evidence-chaincode --network blocktrace-net -e CHAINCODE_ID=$packageId -p 7052:7052 blocktrace/evidence-chaincode:latest }
 
-# 1. Join orderer to channel
-Write-Host "`n[1/6] Joining orderer to channel..." -ForegroundColor Cyan
-docker run --rm --network blocktrace-net -v "C:\Users\Priyanshu\Desktop\Blocktrace\blocktrace-fabric\network\configtx:/configtx" -v "C:\Users\Priyanshu\Desktop\Blocktrace\blocktrace-fabric\network\crypto-config:/crypto" hyperledger/fabric-tools:2.5 sh -c "osnadmin channel join --channelID blocktrace-channel --config-block /configtx/blocktrace-channel.block -o orderer.blocktrace.com:7053"
-Write-Host "[OK] Orderer joined" -ForegroundColor Green
-
-# 2. Join all peers
-Write-Host "`n[2/6] Joining all peers..." -ForegroundColor Cyan
-docker exec peer0.forensics.blocktrace.com sh -c "export CORE_PEER_LOCALMSPID=ForensicsOrgMSP ; export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@forensics.blocktrace.com/msp ; peer channel join -b /etc/hyperledger/fabric/configtx/blocktrace-channel.block" | Out-Null
-docker exec peer0.police.blocktrace.com sh -c "export CORE_PEER_LOCALMSPID=PoliceOrgMSP ; export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@police.blocktrace.com/msp ; peer channel join -b /etc/hyperledger/fabric/configtx/blocktrace-channel.block" | Out-Null
-docker exec peer0.court.blocktrace.com sh -c "export CORE_PEER_LOCALMSPID=CourtOrgMSP ; export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@court.blocktrace.com/msp ; peer channel join -b /etc/hyperledger/fabric/configtx/blocktrace-channel.block" | Out-Null
-Write-Host "[OK] All peers joined" -ForegroundColor Green
-
-# 3. Install chaincode
-Write-Host "`n[3/6] Installing chaincode on all peers..." -ForegroundColor Cyan
-docker exec peer0.forensics.blocktrace.com sh -c "cd /tmp && peer lifecycle chaincode package evidence.tar.gz --path /opt/gopath/src/github.com/chaincode/evidence --lang node --label evidence_1.0 && export CORE_PEER_LOCALMSPID=ForensicsOrgMSP && export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@forensics.blocktrace.com/msp && peer lifecycle chaincode install /tmp/evidence.tar.gz" | Out-Null
-docker exec peer0.police.blocktrace.com sh -c "cd /tmp && peer lifecycle chaincode package evidence.tar.gz --path /opt/gopath/src/github.com/chaincode/evidence --lang node --label evidence_1.0 && export CORE_PEER_LOCALMSPID=PoliceOrgMSP && export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@police.blocktrace.com/msp && peer lifecycle chaincode install /tmp/evidence.tar.gz" | Out-Null
-docker exec peer0.court.blocktrace.com sh -c "cd /tmp && peer lifecycle chaincode package evidence.tar.gz --path /opt/gopath/src/github.com/chaincode/evidence --lang node --label evidence_1.0 && export CORE_PEER_LOCALMSPID=CourtOrgMSP && export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@court.blocktrace.com/msp && peer lifecycle chaincode install /tmp/evidence.tar.gz" | Out-Null
-Write-Host "[OK] Chaincode installed" -ForegroundColor Green
-
-$packageId = "evidence_1.0:c8399403f0976b7afbc136cfcc11f6e28fd3cde903959074b08423065b2549f4"
-
-# 4. Approve chaincode
-Write-Host "`n[4/6] Approving chaincode..." -ForegroundColor Cyan
-docker exec peer0.forensics.blocktrace.com sh -c "export CORE_PEER_LOCALMSPID=ForensicsOrgMSP && export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@forensics.blocktrace.com/msp && peer lifecycle chaincode approveformyorg -o orderer.blocktrace.com:7050 --channelID blocktrace-channel --name evidence --version 1.0 --package-id $packageId --sequence 1" | Out-Null
-docker exec peer0.police.blocktrace.com sh -c "export CORE_PEER_LOCALMSPID=PoliceOrgMSP && export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@police.blocktrace.com/msp && peer lifecycle chaincode approveformyorg -o orderer.blocktrace.com:7050 --channelID blocktrace-channel --name evidence --version 1.0 --package-id $packageId --sequence 1" | Out-Null
-docker exec peer0.court.blocktrace.com sh -c "export CORE_PEER_LOCALMSPID=CourtOrgMSP && export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@court.blocktrace.com/msp && peer lifecycle chaincode approveformyorg -o orderer.blocktrace.com:7050 --channelID blocktrace-channel --name evidence --version 1.0 --package-id $packageId --sequence 1" | Out-Null
-Write-Host "[OK] Chaincode approved" -ForegroundColor Green
-
-# 5. Commit chaincode
-Write-Host "`n[5/6] Committing chaincode..." -ForegroundColor Cyan
-docker exec peer0.forensics.blocktrace.com sh -c "export CORE_PEER_LOCALMSPID=ForensicsOrgMSP && export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@forensics.blocktrace.com/msp && peer lifecycle chaincode commit -o orderer.blocktrace.com:7050 --channelID blocktrace-channel --name evidence --version 1.0 --sequence 1 --peerAddresses peer0.forensics.blocktrace.com:7051 --peerAddresses peer0.police.blocktrace.com:9051 --peerAddresses peer0.court.blocktrace.com:11051"
-Write-Host "[OK] Chaincode committed!" -ForegroundColor Green
-
-# 6. Verify
-Write-Host "`n[6/6] Verifying deployment..." -ForegroundColor Cyan
-docker exec peer0.forensics.blocktrace.com sh -c "export CORE_PEER_LOCALMSPID=ForensicsOrgMSP && export CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/users/Admin@forensics.blocktrace.com/msp && peer lifecycle chaincode querycommitted --channelID blocktrace-channel --name evidence"
+Write-Host "`n[4/4] Approve and commit chaincode definition" -ForegroundColor Cyan
+Assert-CommandSuccess -Action "Approve and commit evidence chaincode" -Command { .\approve-commit-chaincode.ps1 -PackageId $packageId }
 
 Write-Host "`n====== DEPLOYMENT COMPLETE! ======" -ForegroundColor Green
-Write-Host "Chaincode 'evidence' v1.0 is live on blocktrace-channel" -ForegroundColor Cyan
-Write-Host "`nRun: .\test-chaincode.ps1 to test functions" -ForegroundColor Yellow
+Write-Host "External chaincode service: evidence-chaincode:7052" -ForegroundColor Cyan
+Write-Host "Chaincode 'evidence' committed on blocktrace-channel" -ForegroundColor Cyan

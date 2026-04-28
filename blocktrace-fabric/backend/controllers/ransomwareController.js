@@ -10,7 +10,8 @@ exports.registerIncident = async (req, res) => {
       return res.status(400).json({ error: 'incidentId and ransomwareFamily are required' })
     }
 
-    const result = await fabricClient.submit(
+    const result = await fabricClient.submitWithOrg(
+      req.fabricOrg,
       'RegisterRansomwareIncident',
       incidentId,
       ransomwareFamily,
@@ -35,7 +36,8 @@ exports.addInfectedSystem = async (req, res) => {
       return res.status(400).json({ error: 'incidentId and hostname are required' })
     }
 
-    const result = await fabricClient.submit(
+    const result = await fabricClient.submitWithOrg(
+      req.fabricOrg,
       'AddInfectedSystem',
       incidentId,
       JSON.stringify(systemInfo)
@@ -58,7 +60,8 @@ exports.trackPayment = async (req, res) => {
       return res.status(400).json({ error: 'incidentId and transactionHash are required' })
     }
 
-    const result = await fabricClient.submit(
+    const result = await fabricClient.submitWithOrg(
+      req.fabricOrg,
       'TrackPayment',
       incidentId,
       JSON.stringify(paymentInfo)
@@ -81,7 +84,8 @@ exports.linkEvidence = async (req, res) => {
       return res.status(400).json({ error: 'incidentId and evidenceId are required' })
     }
 
-    const result = await fabricClient.submit(
+    const result = await fabricClient.submitWithOrg(
+      req.fabricOrg,
       'LinkEvidenceToRansomware',
       incidentId,
       evidenceId,
@@ -105,7 +109,8 @@ exports.updateStatus = async (req, res) => {
       return res.status(400).json({ error: 'incidentId and status are required' })
     }
 
-    const result = await fabricClient.submit(
+    const result = await fabricClient.submitWithOrg(
+      req.fabricOrg,
       'UpdateRansomwareStatus',
       incidentId,
       status,
@@ -124,7 +129,8 @@ exports.getIncident = async (req, res) => {
   try {
     const { incidentId } = req.params
 
-    const result = await fabricClient.evaluate(
+    const result = await fabricClient.evaluateWithOrg(
+      req.fabricOrg,
       'GetRansomwareIncident',
       incidentId
     )
@@ -141,7 +147,8 @@ exports.queryByFamily = async (req, res) => {
   try {
     const { family } = req.params
 
-    const result = await fabricClient.evaluate(
+    const result = await fabricClient.evaluateWithOrg(
+      req.fabricOrg,
       'QueryRansomwareByFamily',
       family
     )
@@ -158,7 +165,8 @@ exports.queryByWallet = async (req, res) => {
   try {
     const { wallet } = req.params
 
-    const result = await fabricClient.evaluate(
+    const result = await fabricClient.evaluateWithOrg(
+      req.fabricOrg,
       'QueryRansomwareByWallet',
       wallet
     )
@@ -173,7 +181,8 @@ exports.queryByWallet = async (req, res) => {
 
 exports.getAllIncidents = async (req, res) => {
   try {
-    const result = await fabricClient.evaluate(
+    const result = await fabricClient.evaluateWithOrg(
+      req.fabricOrg,
       'GetAllRansomwareIncidents'
     )
 

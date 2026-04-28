@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Search, Filter, Download, Eye, AlertCircle, CheckCircle, Clock, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { getSelectedActor } from '../services/orgConfig'
 
 const EvidenceList = () => {
   const [searchTerm, setSearchTerm] = useState('')
@@ -144,7 +145,7 @@ const EvidenceList = () => {
   }, [])
 
   const categories = ['all', 'Malware', 'Ransom Note', 'Network Log', 'Disk Image', 'Memory Dump']
-  const statuses = ['all', 'verified', 'pending', 'unverified']
+  const statuses = ['all', 'verified', 'pending', 'unverified', 'deleted']
 
   const filteredEvidence = evidenceData.filter(item => {
     const matchesSearch = item.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -166,37 +167,54 @@ const EvidenceList = () => {
   }
 
   const handleDeleteEvidence = (evidenceId) => {
+    const actor = getSelectedActor()
+    const reason = prompt(`Enter deletion reason for ${evidenceId}:`)
+
+    if (!reason || reason.trim().length < 5) {
+      toast.error('Deletion reason is required (minimum 5 characters).')
+      return
+    }
+
     if (!confirm(`Are you sure you want to delete evidence ${evidenceId}? This action cannot be undone.`)) {
       return
     }
 
     try {
-      // Remove from evidenceData
       const savedEvidence = JSON.parse(localStorage.getItem('evidenceData') || '[]')
-      const updatedEvidence = savedEvidence.filter(e => e.id !== evidenceId)
+      const updatedEvidence = savedEvidence.map((record) => {
+        if (record.id !== evidenceId) {
+          return record
+        }
+
+        const nowIso = new Date().toISOString()
+        const trailEntry = {
+          timestamp: nowIso,
+          reason: reason.trim(),
+          actorName: actor.name,
+          actorOrg: actor.organization,
+          actorMspId: actor.mspId,
+          txId: `delete_${Date.now()}`
+        }
+
+        return {
+          ...record,
+          status: 'deleted',
+          deletedAt: nowIso,
+          deletedBy: `${actor.name} (${actor.mspId})`,
+          deletedOrg: actor.organization,
+          deleteReason: reason.trim(),
+          lastModified: nowIso,
+          deletionTrail: [...(record.deletionTrail || []), trailEntry]
+        }
+      })
+
       localStorage.setItem('evidenceData', JSON.stringify(updatedEvidence))
 
-      // Remove from hash registry
-      const hashRegistry = JSON.parse(localStorage.getItem('evidenceHashIndex') || '{}')
-      const normalizedId = evidenceId.trim().toUpperCase()
-      delete hashRegistry[normalizedId]
-      localStorage.setItem('evidenceHashIndex', JSON.stringify(hashRegistry))
-
-      // Remove from custody chain
-      const custodyChain = JSON.parse(localStorage.getItem('custodyChain') || '{}')
-      delete custodyChain[evidenceId]
-      localStorage.setItem('custodyChain', JSON.stringify(custodyChain))
-
-      // Remove from annotations
-      const annotations = JSON.parse(localStorage.getItem('annotations') || '{}')
-      delete annotations[evidenceId]
-      localStorage.setItem('annotations', JSON.stringify(annotations))
-
       // Update state immediately
-      setEvidenceData(prevData => prevData.filter(e => e.id !== evidenceId))
+      setEvidenceData(updatedEvidence)
 
       // Show success notification
-      toast.success(`Evidence ${evidenceId} deleted successfully`, {
+      toast.success(`Evidence ${evidenceId} marked as deleted with audit trail`, {
         duration: 3000,
         icon: '🗑️'
       })
@@ -211,6 +229,7 @@ const EvidenceList = () => {
       case 'verified': return <CheckCircle className="w-4 h-4" />
       case 'pending': return <Clock className="w-4 h-4" />
       case 'unverified': return <AlertCircle className="w-4 h-4" />
+      case 'deleted': return <Trash2 className="w-4 h-4" />
       default: return null
     }
   }
@@ -220,6 +239,7 @@ const EvidenceList = () => {
       case 'verified': return 'badge-success'
       case 'pending': return 'badge-warning'
       case 'unverified': return 'badge-danger'
+      case 'deleted': return 'bg-danger/20 text-danger border border-danger/30'
       default: return 'badge-info'
     }
   }
@@ -375,6 +395,12 @@ const EvidenceList = () => {
                     <span>Custodian: {evidence.custodian}</span>
                     <span>•</span>
                     <span>Collected: {evidence.collectionDate}</span>
+                    {evidence.status === 'deleted' && (
+                      <>
+                        <span>•</span>
+                        <span className="text-danger">Deleted by: {evidence.deletedBy || 'Unknown'}</span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -389,8 +415,9 @@ const EvidenceList = () => {
                   </Link>
                   <button
                     onClick={() => handleDeleteEvidence(evidence.id)}
-                    className="btn-secondary bg-danger/10 hover:bg-danger/20 border-danger/50 text-danger flex items-center gap-2"
-                    title="Delete Evidence"
+                    className="btn-secondary bg-danger/10 hover:bg-danger/20 border-danger/50 text-danger flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title={evidence.status === 'deleted' ? 'Already deleted' : 'Delete Evidence'}
+                    disabled={evidence.status === 'deleted'}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

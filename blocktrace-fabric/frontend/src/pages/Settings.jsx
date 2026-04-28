@@ -1,20 +1,28 @@
 import { motion } from 'framer-motion'
 import { Settings as SettingsIcon, User, Shield, Bell, Globe, Lock, Database, Save } from 'lucide-react'
 import { useState } from 'react'
+import toast from 'react-hot-toast'
+import { getSettings, saveSettings, getSupportedOrgs } from '../services/orgConfig'
 
 export default function Settings() {
-  const [settings, setSettings] = useState({
-    organization: 'ForensicsOrg',
-    mspId: 'ForensicsOrgMSP',
-    notifications: true,
-    autoVerify: false,
-    apiEndpoint: 'http://localhost:4000',
-    ipfsGateway: 'https://ipfs.io/ipfs/',
-  })
+  const [settings, setSettings] = useState(getSettings())
+
+  const organizationOptions = getSupportedOrgs()
+
+  const handleOrganizationChange = (organization) => {
+    const orgConfig = organizationOptions.find((org) => org.organization === organization)
+    if (!orgConfig) return
+
+    setSettings((prev) => ({
+      ...prev,
+      organization: orgConfig.organization,
+      mspId: orgConfig.mspId
+    }))
+  }
 
   const handleSave = () => {
-    // Save settings logic here
-    alert('Settings saved successfully!')
+    saveSettings(settings)
+    toast.success('Settings saved successfully!')
   }
 
   return (
@@ -47,14 +55,18 @@ export default function Settings() {
             <label className="block text-sm font-medium text-gray-300 mb-2">
               Organization Name
             </label>
-            <input
-              type="text"
+            <select
               value={settings.organization}
-              onChange={(e) => setSettings({ ...settings, organization: e.target.value })}
-              className="input w-full"
-              disabled
-            />
-            <p className="text-xs text-gray-500 mt-1">Read-only: Set during network initialization</p>
+              onChange={(e) => handleOrganizationChange(e.target.value)}
+              className="input w-full cursor-pointer"
+            >
+              {organizationOptions.map((org) => (
+                <option key={org.organization} value={org.organization}>
+                  {org.organization}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-gray-500 mt-1">Used for org-based Fabric identity routing (x-org header)</p>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -68,6 +80,19 @@ export default function Settings() {
               disabled
             />
             <p className="text-xs text-gray-500 mt-1">Membership Service Provider Identifier</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              Operator Name
+            </label>
+            <input
+              type="text"
+              value={settings.operatorName}
+              onChange={(e) => setSettings({ ...settings, operatorName: e.target.value })}
+              className="input w-full"
+              placeholder="Investigator Name"
+            />
+            <p className="text-xs text-gray-500 mt-1">Used in deletion audit fields as the actor name</p>
           </div>
         </div>
       </motion.div>

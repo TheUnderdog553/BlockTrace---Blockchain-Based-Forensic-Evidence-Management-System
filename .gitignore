@@ -45,6 +45,8 @@ fabric-samples/test-network/ledgers-backup/
 fabric-samples/test-network/log.txt
 blocktrace-fabric/network/crypto-config/
 blocktrace-fabric/chaincode/evidence-pkg/
+blocktrace-fabric/backend/wallet/*.id
+blocktrace-fabric/network/scripts/package-id.txt
 
 # Docker volumes
 docker-compose.override.yml

@@ -1,5 +1,5 @@
   
-  .'use strict'
+'use strict'
 
 const { Contract } = require('fabric-contract-api')
 
@@ -151,6 +151,43 @@ class EvidenceContract extends Contract {
     evidence.updatedAt = timestamp
     await ctx.stub.putState(evidenceId, Buffer.from(JSON.stringify(evidence)))
     ctx.stub.setEvent('blocktrace.evidence.annotated', Buffer.from(JSON.stringify({ evidenceId, annotation })))
+    return evidence
+  }
+
+  async DeleteEvidence (ctx, evidenceId, reason) {
+    const evidence = await this._getEvidenceOrThrow(ctx, evidenceId)
+    const invoker = this._getInvoker(ctx)
+
+    if (evidence.status === 'DELETED') {
+      throw new Error(`Evidence ${evidenceId} is already deleted`)
+    }
+
+    if (invoker.mspId !== evidence.currentOwner) {
+      throw new Error(`Delete denied. Invoker MSP ${invoker.mspId} must match current owner ${evidence.currentOwner}`)
+    }
+
+    const timestamp = this._now(ctx)
+    const deletionRecord = {
+      timestamp,
+      txId: ctx.stub.getTxID(),
+      actorId: invoker.id,
+      actorOrg: invoker.mspId,
+      reason: reason || ''
+    }
+
+    evidence.status = 'DELETED'
+    evidence.updatedAt = timestamp
+    evidence.deletedAt = timestamp
+    evidence.deletedBy = {
+      id: invoker.id,
+      mspId: invoker.mspId
+    }
+    evidence.deleteReason = reason || ''
+    evidence.deletionTrail = evidence.deletionTrail || []
+    evidence.deletionTrail.push(deletionRecord)
+
+    await ctx.stub.putState(evidenceId, Buffer.from(JSON.stringify(evidence)))
+    ctx.stub.setEvent('blocktrace.evidence.deleted', Buffer.from(JSON.stringify({ evidenceId, deletionRecord })))
     return evidence
   }
 

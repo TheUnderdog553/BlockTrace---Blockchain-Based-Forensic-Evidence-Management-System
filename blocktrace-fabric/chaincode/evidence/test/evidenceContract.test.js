@@ -104,4 +104,42 @@ describe('EvidenceContract', () => {
     expect(result.expectedHash).to.equal('expected')
     expect(ctx.stub.setEvent.calledOnce).to.be.true
   })
+
+  it('marks evidence as deleted with actor trail', async () => {
+    const existing = {
+      evidenceId: 'EV-6',
+      hash: 'hash',
+      currentOwner: 'ForensicsOrgMSP',
+      status: 'IN_CUSTODY',
+      custodyTrail: [],
+      annotations: []
+    }
+    ctx.stub.getState.resolves(Buffer.from(JSON.stringify(existing)))
+
+    const deleted = await contract.DeleteEvidence(ctx, 'EV-6', 'retention expired')
+    expect(deleted.status).to.equal('DELETED')
+    expect(deleted.deletedBy.mspId).to.equal('ForensicsOrgMSP')
+    expect(deleted.deletionTrail).to.have.length(1)
+    expect(deleted.deletionTrail[0].reason).to.equal('retention expired')
+    expect(ctx.stub.putState.calledOnce).to.be.true
+  })
+
+  it('blocks delete when invoker MSP mismatches owner', async () => {
+    const existing = {
+      evidenceId: 'EV-7',
+      hash: 'hash',
+      currentOwner: 'PoliceOrgMSP',
+      status: 'IN_CUSTODY',
+      custodyTrail: [],
+      annotations: []
+    }
+    ctx.stub.getState.resolves(Buffer.from(JSON.stringify(existing)))
+
+    try {
+      await contract.DeleteEvidence(ctx, 'EV-7', 'unauthorized')
+      expect.fail('expected delete to fail')
+    } catch (err) {
+      expect(err.message).to.contain('Delete denied. Invoker MSP ForensicsOrgMSP must match current owner PoliceOrgMSP')
+    }
+  })
 })

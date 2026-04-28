@@ -24,8 +24,7 @@ export default function Login() {
     try {
       await login(email, password)
       navigate('/dashboard')
-    } catch (error) {
-      console.error('Login failed:', error)
+    } catch {
     } finally {
       setLoading(false)
     }
@@ -36,8 +35,7 @@ export default function Login() {
     try {
       await loginWithGoogle()
       navigate('/dashboard')
-    } catch (error) {
-      console.error('Google login failed:', error)
+    } catch {
     } finally {
       setLoading(false)
     }

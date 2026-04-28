@@ -31,7 +31,7 @@ $COURT_TLS_CERT = "/etc/hyperledger/fabric/peers/peer0.court.blocktrace.com/tls/
 $COURT_ADMIN_MSP = "/etc/hyperledger/fabric/users/Admin@court.blocktrace.com/msp"
 
 $ORDERER_ADDRESS = "orderer.blocktrace.com:7050"
-$ORDERER_TLS_CERT = "/etc/hyperledger/fabric/orderer/msp/tlscacerts/tlsca.blocktrace.com-cert.pem"
+$ORDERER_TLS_CERT = "/etc/hyperledger/fabric/orderer/tlscacerts/tlsca.blocktrace.com-cert.pem"
 
 # Step 1: Package the chaincode
 Write-Host "`n[1/6] Packaging chaincode..." -ForegroundColor Cyan
@@ -53,7 +53,7 @@ Write-Host "`n[2/6] Installing chaincode on all peers..." -ForegroundColor Cyan
 
 # Install on Forensics peer
 Write-Host "  -> Installing on Forensics peer..." -ForegroundColor Gray
-$installCmd = "export CORE_PEER_LOCALMSPID=$FORENSICS_MSP && export CORE_PEER_ADDRESS=$FORENSICS_PEER && export CORE_PEER_MSPCONFIGPATH=$FORENSICS_ADMIN_MSP && export CORE_PEER_TLS_ENABLED=true && export CORE_PEER_TLS_ROOTCERT_FILE=$FORENSICS_TLS_CERT && peer lifecycle chaincode install /tmp/${CC_NAME}.tar.gz"
+$installCmd = "export CORE_PEER_LOCALMSPID=$FORENSICS_MSP && export CORE_PEER_ADDRESS=$FORENSICS_PEER && export CORE_PEER_MSPCONFIGPATH=$FORENSICS_ADMIN_MSP && export CORE_PEER_TLS_ENABLED=false && peer lifecycle chaincode install /tmp/${CC_NAME}.tar.gz"
 
 docker exec peer0.forensics.blocktrace.com sh -c $installCmd
 
@@ -70,8 +70,7 @@ $installCmd = @"
 export CORE_PEER_LOCALMSPID=$POLICE_MSP && \
 export CORE_PEER_ADDRESS=$POLICE_PEER && \
 export CORE_PEER_MSPCONFIGPATH=$POLICE_ADMIN_MSP && \
-export CORE_PEER_TLS_ENABLED=true && \
-export CORE_PEER_TLS_ROOTCERT_FILE=$POLICE_TLS_CERT && \
+export CORE_PEER_TLS_ENABLED=false && \
 peer lifecycle chaincode install /tmp/${CC_NAME}.tar.gz
 "@
 
@@ -90,8 +89,7 @@ $installCmd = @"
 export CORE_PEER_LOCALMSPID=$COURT_MSP && \
 export CORE_PEER_ADDRESS=$COURT_PEER && \
 export CORE_PEER_MSPCONFIGPATH=$COURT_ADMIN_MSP && \
-export CORE_PEER_TLS_ENABLED=true && \
-export CORE_PEER_TLS_ROOTCERT_FILE=$COURT_TLS_CERT && \
+export CORE_PEER_TLS_ENABLED=false && \
 peer lifecycle chaincode install /tmp/${CC_NAME}.tar.gz
 "@
 
@@ -136,8 +134,7 @@ $approveCmd = @"
 export CORE_PEER_LOCALMSPID=$FORENSICS_MSP && \
 export CORE_PEER_ADDRESS=$FORENSICS_PEER && \
 export CORE_PEER_MSPCONFIGPATH=$FORENSICS_ADMIN_MSP && \
-export CORE_PEER_TLS_ENABLED=true && \
-export CORE_PEER_TLS_ROOTCERT_FILE=$FORENSICS_TLS_CERT && \
+export CORE_PEER_TLS_ENABLED=false && \
 peer lifecycle chaincode approveformyorg \
   -o $ORDERER_ADDRESS \
   --ordererTLSHostnameOverride orderer.blocktrace.com \
@@ -164,8 +161,7 @@ $approveCmd = @"
 export CORE_PEER_LOCALMSPID=$POLICE_MSP && \
 export CORE_PEER_ADDRESS=$POLICE_PEER && \
 export CORE_PEER_MSPCONFIGPATH=$POLICE_ADMIN_MSP && \
-export CORE_PEER_TLS_ENABLED=true && \
-export CORE_PEER_TLS_ROOTCERT_FILE=$POLICE_TLS_CERT && \
+export CORE_PEER_TLS_ENABLED=false && \
 peer lifecycle chaincode approveformyorg \
   -o $ORDERER_ADDRESS \
   --ordererTLSHostnameOverride orderer.blocktrace.com \
@@ -192,8 +188,7 @@ $approveCmd = @"
 export CORE_PEER_LOCALMSPID=$COURT_MSP && \
 export CORE_PEER_ADDRESS=$COURT_PEER && \
 export CORE_PEER_MSPCONFIGPATH=$COURT_ADMIN_MSP && \
-export CORE_PEER_TLS_ENABLED=true && \
-export CORE_PEER_TLS_ROOTCERT_FILE=$COURT_TLS_CERT && \
+export CORE_PEER_TLS_ENABLED=false && \
 peer lifecycle chaincode approveformyorg \
   -o $ORDERER_ADDRESS \
   --ordererTLSHostnameOverride orderer.blocktrace.com \
@@ -221,8 +216,7 @@ $checkCmd = @"
 export CORE_PEER_LOCALMSPID=$FORENSICS_MSP && \
 export CORE_PEER_ADDRESS=$FORENSICS_PEER && \
 export CORE_PEER_MSPCONFIGPATH=$FORENSICS_ADMIN_MSP && \
-export CORE_PEER_TLS_ENABLED=true && \
-export CORE_PEER_TLS_ROOTCERT_FILE=$FORENSICS_TLS_CERT && \
+export CORE_PEER_TLS_ENABLED=false && \
 peer lifecycle chaincode checkcommitreadiness \
   --channelID $CHANNEL_NAME \
   --name $CC_NAME \
@@ -241,8 +235,7 @@ $commitCmd = @"
 export CORE_PEER_LOCALMSPID=$FORENSICS_MSP && \
 export CORE_PEER_ADDRESS=$FORENSICS_PEER && \
 export CORE_PEER_MSPCONFIGPATH=$FORENSICS_ADMIN_MSP && \
-export CORE_PEER_TLS_ENABLED=true && \
-export CORE_PEER_TLS_ROOTCERT_FILE=$FORENSICS_TLS_CERT && \
+export CORE_PEER_TLS_ENABLED=false && \
 peer lifecycle chaincode commit \
   -o $ORDERER_ADDRESS \
   --ordererTLSHostnameOverride orderer.blocktrace.com \
@@ -251,9 +244,9 @@ peer lifecycle chaincode commit \
   --name $CC_NAME \
   --version $CC_VERSION \
   --sequence $CC_SEQUENCE \
-  --peerAddresses $FORENSICS_PEER --tlsRootCertFiles $FORENSICS_TLS_CERT \
-  --peerAddresses $POLICE_PEER --tlsRootCertFiles $POLICE_TLS_CERT \
-  --peerAddresses $COURT_PEER --tlsRootCertFiles $COURT_TLS_CERT
+    --peerAddresses $FORENSICS_PEER \
+    --peerAddresses $POLICE_PEER \
+    --peerAddresses $COURT_PEER
 "@
 
 docker exec peer0.forensics.blocktrace.com sh -c $commitCmd
