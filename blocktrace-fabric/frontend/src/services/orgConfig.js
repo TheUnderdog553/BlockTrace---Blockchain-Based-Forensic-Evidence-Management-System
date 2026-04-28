@@ -1,4 +1,5 @@
 const SETTINGS_STORAGE_KEY = 'blocktraceSettings'
+const DEFAULT_API_ENDPOINT = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:4000' : '')
 
 const ORG_OPTIONS = {
   ForensicsOrg: { organization: 'ForensicsOrg', mspId: 'ForensicsOrgMSP' },
@@ -12,7 +13,7 @@ const DEFAULT_SETTINGS = {
   operatorName: 'Investigator',
   notifications: true,
   autoVerify: false,
-  apiEndpoint: 'http://localhost:4000',
+  apiEndpoint: DEFAULT_API_ENDPOINT,
   ipfsGateway: 'https://ipfs.io/ipfs/'
 }
 
