@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #030712;
+}
+
+/* Align inputs, textareas, and select elements to the unified dark theme */
+input,
+textarea,
+select {
+  color: #ffffff !important;
+  background-color: rgba(3, 7, 18, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  transition: all 0.3s ease;
+}
+
+/* Placeholder text styling */
+input::placeholder,
+textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Input focus state */
+input:focus,
+textarea:focus,
+select:focus {
+  color: #ffffff !important;
+  border-color: rgba(0, 240, 255, 0.6) !important;
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.25) !important;
+  background-color: rgba(3, 7, 18, 0.7) !important;
+  outline: none;
+}
+
+/* Select dropdown options */
+select option {
+  background-color: #0b0f19 !important;
+  color: #ffffff !important;
+}
+
+/* Date and time input selectors */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  color: #ffffff !important;
+  background-color: rgba(3, 7, 18, 0.45) !important;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(1.2) !important;
+}
+
+/* Disabled inputs */
+input:disabled,
+textarea:disabled,
+select:disabled {
+  color: #475569 !important;
+  background-color: rgba(15, 23, 42, 0.3) !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
+  cursor: not-allowed;
+}

@@ -1,0 +1,214 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-white/5;
+  }
+  
+  body {
+    @apply bg-midnight text-gray-100 antialiased;
+    font-family: 'Outfit', 'Inter', sans-serif;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(0, 240, 255, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.05) 0%, transparent 45%),
+      radial-gradient(circle at 50% 50%, rgba(192, 132, 252, 0.03) 0%, transparent 50%);
+  }
+
+  ::-webkit-scrollbar {
+    @apply w-1.5 h-1.5;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-midnight;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-neon/20 rounded-full border border-transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-neon/45;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-abyss/45 backdrop-blur-xl border border-white/5 rounded-2xl p-6 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)];
+  }
+
+  .card-hover {
+    @apply card transition-all duration-300 hover:border-neon/30 hover:shadow-[0_0_30px_rgba(0,240,255,0.12)] hover:-translate-y-0.5;
+  }
+
+  .btn-primary {
+    @apply bg-gradient-to-r from-neon to-accent text-slate-950 font-bold px-6 py-3 rounded-xl
+           transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.4)] hover:scale-[1.02]
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+  }
+
+  .btn-secondary {
+    @apply bg-white/5 border border-white/10 text-white font-medium px-6 py-3 rounded-xl
+           transition-all duration-300 hover:bg-white/10 hover:border-neon/40 hover:text-neon hover:shadow-[0_0_15px_rgba(0,240,255,0.15)]
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-danger {
+    @apply bg-danger/15 border border-danger/35 text-danger font-medium px-6 py-3 rounded-xl
+           transition-all duration-300 hover:bg-danger/25 hover:border-danger hover:shadow-[0_0_15px_rgba(239,68,68,0.25)]
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .input {
+    @apply bg-slate-950/45 border border-white/10 rounded-xl px-4 py-3 text-white
+           placeholder-slate-500 focus:outline-none focus:border-neon/60 focus:ring-1
+           focus:ring-neon/30 focus:bg-slate-950/70 transition-all duration-300;
+  }
+
+  /* Specific styles for inputs, textareas, select elements in dark mode */
+  input, textarea, select {
+    color: #ffffff !important;
+    background-color: rgba(3, 7, 18, 0.45) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #64748b !important;
+  }
+
+  /* Options inside select dropdown */
+  select option {
+    background-color: #0b0f19 !important;
+    color: #ffffff !important;
+  }
+
+  /* Focus states */
+  input:focus, textarea:focus, select:focus {
+    color: #ffffff !important;
+    border-color: rgba(0, 240, 255, 0.6) !important;
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.25) !important;
+    background-color: rgba(3, 7, 18, 0.7) !important;
+  }
+
+  /* Date selector indicator */
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.2);
+    cursor: pointer;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase;
+  }
+
+  .badge-success {
+    @apply badge bg-success/10 text-success border border-success/20;
+  }
+
+  .badge-warning {
+    @apply badge bg-warning/10 text-warning border border-warning/20;
+  }
+
+  .badge-danger {
+    @apply badge bg-danger/10 text-danger border border-danger/20;
+  }
+
+  .badge-info {
+    @apply badge bg-neon/10 text-neon border border-neon/20;
+  }
+
+  .stat-card {
+    @apply card-hover flex flex-col space-y-2;
+  }
+
+  .glow-text {
+    @apply text-neon animate-glow;
+    text-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+  }
+
+  .section-title {
+    @apply text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-neon to-accent mb-6;
+  }
+
+  /* Premium Cyber Tables */
+  .cyber-table {
+    @apply w-full border-collapse text-left;
+  }
+
+  .cyber-table th {
+    @apply px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-400 border-b border-white/5;
+  }
+
+  .cyber-table td {
+    @apply px-6 py-4 text-sm text-slate-300 border-b border-white/5 transition-all duration-150;
+  }
+
+  .cyber-table tr:hover td {
+    @apply bg-white/[0.02] text-white;
+  }
+}
+
+@layer utilities {
+  .text-shadow {
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  }
+
+  .text-shadow-glow {
+    text-shadow: 0 0 12px currentColor;
+  }
+
+  .glass {
+    background: rgba(11, 15, 25, 0.45);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .gradient-border {
+    border-image: linear-gradient(135deg, #00F0FF 0%, #6366F1 100%) 1;
+  }
+}
+
+/* Custom animations */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* Loading spinner */
+.spinner {
+  border: 2px solid rgba(0, 240, 255, 0.1);
+  border-top-color: #00F0FF;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Cyber grid background effect */
+.cyber-grid {
+  position: fixed;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: -10;
+}
